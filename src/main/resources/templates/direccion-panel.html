@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Panel de Dirección | SIGAWeb</title>
+  <style>
+    body{margin:0;background:#f4f7fb;color:#132742;font:15px Arial,sans-serif}
+    .contenedor{max-width:1500px;margin:auto;padding:24px 30px 50px}
+    .cabecera{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    .cabecera h1{font-size:29px;font-weight:600;margin:2px 0 8px}
+    .muted{color:#63758d}.etiqueta{background:#d9eff0;color:#0b6774;border-radius:9px;padding:10px 14px}
+    .indicadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;margin:22px 0}
+    .tarjeta,.bloque{background:white;border:1px solid #dce4ed;border-radius:15px;box-shadow:0 9px 24px rgba(28,45,73,.04)}
+    .tarjeta{padding:24px}.tarjeta strong{font-size:34px;display:block;margin-bottom:14px}.tarjeta span{color:#60758e}
+    .bloque{padding:23px;margin-top:22px}.bloque h2{margin:0 0 17px;font-size:21px}
+    .filtros{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.filtros label{display:grid;gap:7px;min-width:230px}
+    select,.boton{border-radius:7px;padding:11px 13px;border:1px solid #cbd7e4;font-size:15px}
+    .boton{display:inline-block;background:#127e8c;color:white;text-decoration:none;cursor:pointer;border-color:#127e8c}
+    .boton.sec{background:white;color:#315671;border-color:#b8cbd9}
+    .atajos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+    .atajo{border:1px solid #dce4ed;border-radius:10px;padding:20px;color:#173e61;text-decoration:none;display:block}
+    .atajo:hover{background:#ecf6f8}.atajo b{display:block;margin-bottom:8px}.atajo small{color:#64768a}
+    .tabla{width:100%;border-collapse:collapse}.tabla th,.tabla td{padding:12px;text-align:left;border-bottom:1px solid #dee5ed}
+    .tabla th{background:#f1f5f8}.scroll{overflow:auto}.info{font-size:13px;color:#667a90}
+    @media print{.noimprimir,nav{display:none!important}.contenedor{padding:0}.bloque,.tarjeta{box-shadow:none}body{background:white}}
+  </style>
+</head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main class="contenedor">
+  <div class="cabecera"><div><h1>Panel de Dirección</h1>
+    <p class="muted">Supervisión académica y estadísticas institucionales</p></div>
+    <span class="etiqueta">SIGAWeb · Dirección</span></div>
+  <section class="bloque noimprimir"><h2>Filtrar indicadores</h2>
+    <form class="filtros" th:action="@{/direccion}" method="get">
+      <label>Año académico<select name="anioId"><option value="">Todos los años</option>
+        <option th:each="a:${anios}" th:value="${a.AnioAcademicoId}" th:text="${a.Nombre}"
+                th:selected="${a.AnioAcademicoId == anioId}"></option></select></label>
+      <button class="boton" type="submit">Consultar</button>
+      <a class="boton sec" th:href="@{/direccion}">Limpiar</a>
+    </form></section>
+  <section class="indicadores" aria-label="Indicadores institucionales">
+    <div class="tarjeta"><strong th:text="${matriculados}">0</strong><span>Estudiantes matriculados</span></div>
+    <div class="tarjeta"><strong th:text="${docentes}">0</strong><span>Docentes registrados (total)</span></div>
+    <div class="tarjeta"><strong th:text="${secciones}">0</strong><span>Secciones con matrículas</span></div>
+    <div class="tarjeta"><strong style="color:#cd3550" th:text="${reprobados}">0</strong><span>Alumnos con alguna materia bajo 70</span></div>
+    <div class="tarjeta"><strong th:text="${promedio != null ? promedio : '—'}">—</strong><span>Promedio de notas disponibles</span></div>
+  </section>
+  <section class="bloque noimprimir"><h2>Gestión de Dirección</h2>
+    <div class="atajos">
+      <a class="atajo" th:href="@{/reportes/academico}"><b>Rendimiento académico</b><small>Promedios, asignaturas y filtros</small></a>
+      <a class="atajo" th:href="@{/reportes/academico(resultado='reprobados')}"><b>Estudiantes reprobados</b><small>Notas inferiores a 70</small></a>
+      <a class="atajo" th:href="@{/reportes/boletas}"><b>Boletas de notas</b><small>Impresión individual y por sección</small></a>
+      <a class="atajo" th:href="@{/reportes/matriculados}"><b>Matrículas</b><small>Consulta y búsqueda de estudiantes</small></a>
+      <a class="atajo" th:href="@{/ampliacion/reportes}"><b>Asistencia y cuadros</b><small>Formatos horizontales imprimibles</small></a>
+      <a class="atajo" th:href="@{/ampliacion/secretaria}"><b>Actas y certificaciones</b><small>Documentación oficial</small></a>
+      <a class="atajo" th:href="@{/ampliacion/horarios}"><b>Horarios académicos</b><small>Consulta de horarios y conflictos</small></a>
+      <a class="atajo" th:href="@{/reportes}"><b>Centro de reportes</b><small>Otros reportes institucionales</small></a>
+    </div>
+  </section>
+  <section class="bloque"><h2>Estudiantes por curso y sección</h2><div class="scroll">
+    <table class="tabla"><thead><tr><th>Año</th><th>Curso</th><th>Sección</th><th>Jornada</th><th>Matriculados</th></tr></thead>
+      <tbody><tr th:each="r:${filas}"><td th:text="${r.Anio}"></td><td th:text="${r.Curso}"></td><td th:text="${r.Seccion}"></td><td th:text="${r.Jornada}"></td><td th:text="${r.Matriculados}"></td></tr>
+      <tr th:if="${#lists.isEmpty(filas)}"><td colspan="5">No hay matrículas activas para este filtro.</td></tr></tbody></table>
+  </div><p class="info">Los promedios se calculan con las calificaciones disponibles. No equivalen necesariamente a la nota final oficial.</p></section>
+</main>
+</body></html>

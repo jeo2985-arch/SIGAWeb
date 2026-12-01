@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Historial de pagos | SIGAWeb</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link th:href="@{/css/main.css}" rel="stylesheet">
+  <style>
+    :root{--azul:#12243d;--verde:#117f86;--gris:#64748b}
+    body{background:#f3f6fa}
+    .tx-card{border:1px solid #dce5ed;background:#fff;border-radius:16px;box-shadow:0 3px 18px rgba(18,36,61,.04)}
+    .tx-label{font-weight:650;font-size:.92rem;color:#283b53;margin-bottom:6px;display:block}
+    .tx-sub{color:var(--gris);font-size:.89rem}
+    .tx-big{font-weight:800;color:var(--azul);font-size:clamp(1.3rem,2vw,1.9rem)}
+    .tx-btn{background:var(--verde);border-color:var(--verde);color:#fff}
+    .tx-btn:hover{background:#0b6268;border-color:#0b6268;color:#fff}
+    .tx-section{border-left:4px solid var(--verde);padding-left:12px}
+    .table thead th{white-space:nowrap;background:#f4f7fb;color:#43546b;font-size:.85rem}
+    .table td{vertical-align:middle}
+    .tx-detail{background:#f5f9fb;border:1px solid #dbe8ed;border-radius:12px}
+    .tx-pills{display:flex;flex-wrap:wrap;gap:8px}
+    .tx-pill{background:#eef6f7;border-radius:8px;padding:7px 10px;font-size:.9rem}
+    .tx-action{white-space:nowrap}
+    /* Texto legible sobre encabezado oscuro, incluso con CSS global */
+    .tx-page-head{background:#12243d!important;border-radius:12px;padding:18px 22px;color:#fff!important}
+    .tx-page-head h1{color:#fff!important;opacity:1!important;text-shadow:none!important}
+    .tx-page-head .tx-page-lead{color:#e2edf5!important;opacity:1!important}
+    .tx-page-head .btn{color:#fff!important;border-color:#c6d4e3!important;background:transparent!important}
+    .tx-page-head .btn:hover{background:#254768!important}
+
+    @media print {.no-print{display:none!important}.tx-card{box-shadow:none!important}body{background:#fff!important}}
+  </style>
+<style>
+  
+  @media print{@page{size:A4 landscape;margin:12mm}.no-print{display:none!important}.tx-card{border:0;box-shadow:none!important}.table{font-size:9pt}}
+</style>
+</head>
+<body>
+<div class="no-print"><div th:replace="~{layout :: header}"></div></div>
+<main class="container-fluid shell px-3 pb-5">
+  <header class="tx-page-head mb-3"><h1 class="h3 fw-bold mb-1">Historial de pagos</h1><p class="tx-page-lead mb-0">Movimientos realizados y consulta de comprobantes.</p></header>
+  <nav class="d-flex flex-wrap gap-2 mb-3 no-print" aria-label="Secciones de Tesorería">
+    <a class="btn btn-outline-primary" th:href="@{/tesoreria/resumen}">Panel Tesorería</a>
+    <a class="btn btn-outline-primary" th:href="@{/pagos}">Registrar pago</a>
+    <a class="btn btn-outline-primary" th:href="@{/pagos/estado}">Estado de cuenta</a>
+    <a class="btn btn-outline-primary" th:href="@{/pagos/historial}">Historial</a>
+    <a class="btn tx-btn" th:href="@{/pagos/resumen}">Resumen imprimible</a>
+  </nav>
+
+  <section class="tx-card p-3 p-lg-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <h2 class="h5 fw-bold mb-0 tx-section">Historial de pagos</h2>
+      <form id="formFiltroHistorial" th:action="@{/pagos/historial}" method="get" class="d-flex gap-2 no-print">
+        <input id="filtroHistorial" name="filtroHistorial" th:value="${filtroHistorial}" type="search"
+               class="form-control" style="max-width:320px" placeholder="Estudiante, recibo, código o fecha">
+        <button class="btn tx-btn" type="submit">Buscar</button>
+        <a th:href="@{/pagos/historial}" class="btn btn-outline-secondary">Limpiar</a>
+      </form>
+    </div>
+    <div class="table-responsive"><table class="table table-hover table-sm align-middle" id="tablaPagos">
+      <thead><tr><th>Recibo</th><th>Estudiante</th><th>Código</th><th>Fecha</th><th>Método</th><th class="text-end">Monto (L)</th><th>Estado</th><th class="no-print">Comprobante</th></tr></thead>
+      <tbody>
+        <tr th:each="p : ${pagos}">
+          <td th:text="${p.NumeroRecibo}"></td><td th:text="${p.Estudiante}"></td>
+          <td th:text="${p.CodigoEstudiante}"></td><td th:text="${p.FechaPago}"></td>
+          <td th:text="${p.MetodoPago}"></td>
+          <td class="text-end" th:text="${#numbers.formatDecimal(p.MontoTotal,1,'COMMA',2,'POINT')}"></td>
+          <td><span th:if="${p.Anulado}" class="badge text-bg-danger">Anulado</span><span th:unless="${p.Anulado}" class="badge text-bg-success">Vigente</span></td>
+          <td class="no-print"><a class="btn btn-sm btn-outline-secondary" th:href="@{/pagos/recibo/{id}(id=${p.PagoId})}">Ver recibo</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(pagos)}"><td colspan="8" class="text-center text-secondary py-4">No se han registrado pagos.</td></tr>
+      </tbody>
+    </table></div>
+    <small class="tx-sub">Últimos 100 pagos registrados; no se muestran detalles sensibles de otros roles.</small>
+  </section>
+
+</main>
+</body>
+</html>

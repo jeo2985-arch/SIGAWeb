@@ -1,0 +1,244 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>SIGAWeb</title>
+</head>
+
+<body>
+
+<!-- ==========================================
+     ENCABEZADO GENERAL DE SIGAWEB
+     ========================================== -->
+
+<th:block th:fragment="header">
+
+    <style>
+        .siga-nav-principal {
+            width: 100%;
+            margin: 0 0 24px !important;
+            padding: 16px 32px !important;
+            background-color: #12243d !important;
+            color: white !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        .siga-nav-principal *,
+        .siga-nav-principal *::before,
+        .siga-nav-principal *::after {
+            box-sizing: border-box;
+        }
+
+        .siga-nav-interior {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 24px;
+            width: 100%;
+            max-width: 1650px;
+            margin: 0 auto;
+        }
+
+        .siga-marca {
+            display: inline-block;
+            color: #ffffff !important;
+            font-size: 28px !important;
+            font-weight: 800 !important;
+            text-decoration: none !important;
+            white-space: nowrap;
+            line-height: 1.4;
+        }
+
+        .siga-marca span {
+            color: #68c9ce !important;
+        }
+
+        .siga-nav-enlaces {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 22px;
+            flex-wrap: wrap;
+        }
+
+        .siga-nav-enlace {
+            color: #ffffff !important;
+            font-size: 16px !important;
+            font-weight: 400;
+            text-decoration: none !important;
+            white-space: nowrap;
+        }
+
+        .siga-nav-enlace:hover {
+            color: #68c9ce !important;
+        }
+
+        .siga-nav-principal form {
+            display: inline-flex !important;
+            align-items: center;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .siga-nav-salir {
+            padding: 8px 14px;
+            background: transparent;
+            color: #ffffff;
+            font-size: 15px;
+            border: 1px solid #ffffff;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .siga-nav-salir:hover {
+            background-color: #ffffff;
+            color: #12243d;
+        }
+
+        @media (max-width: 768px) {
+            .siga-nav-principal {
+                padding: 14px 18px !important;
+            }
+
+            .siga-nav-interior {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 14px;
+            }
+
+            .siga-nav-enlaces {
+                justify-content: flex-start;
+                gap: 15px;
+            }
+
+            .siga-marca {
+                font-size: 24px !important;
+            }
+        }
+
+        @media print {
+            .siga-nav-principal {
+                display: none !important;
+            }
+        }
+    </style>
+
+    <!-- Barra principal -->
+    <header class="siga-nav-principal">
+
+        <div class="siga-nav-interior">
+
+            <!-- Logotipo -->
+            <a class="siga-marca"
+               th:href="@{/inicio}">
+                SIGA<span>Web</span>
+            </a>
+
+            <!-- Opciones de navegación -->
+            <nav class="siga-nav-enlaces"
+                 aria-label="Navegación principal">
+
+                <!-- Inicio para todos -->
+                <a class="siga-nav-enlace"
+                   th:href="@{/inicio}">
+                    Inicio
+                </a>
+
+                <!-- Docencia -->
+                <a class="siga-nav-enlace"
+                   th:if="${navRoles != null and
+                       (navRoles.contains('DOCENTE')
+                       or navRoles.contains('DIRECTOR')
+                       or navRoles.contains('ADMINISTRADOR'))}"
+                   th:href="@{/docencia/resumen}">
+                    Docencia
+                </a>
+
+                <!-- Finanzas -->
+                <a class="siga-nav-enlace"
+                   th:if="${navRoles != null and
+                       (navRoles.contains('TESORERIA')
+                       or navRoles.contains('ADMINISTRADOR'))}"
+                   th:href="@{/pagos}">
+                    Colegiaturas
+                </a>
+
+                <!-- Reportes -->
+                <a class="siga-nav-enlace"
+                   th:if="${navRoles != null and
+                       (navRoles.contains('DIRECTOR')
+                       or navRoles.contains('SECRETARIA')
+                       or navRoles.contains('ADMINISTRADOR'))}"
+                   th:href="@{/reportes}">
+                    Reportes
+                </a>
+
+                <!-- Administración de usuarios -->
+                <a class="siga-nav-enlace"
+                   th:if="${navRoles != null and
+                       navRoles.contains('ADMINISTRADOR')}"
+                   th:href="@{/usuarios}">
+                    Usuarios
+                </a>
+
+                <!-- Secretaría -->
+                <a class="siga-nav-enlace"
+                   th:if="${navRoles != null and
+                       (navRoles.contains('SECRETARIA')
+                       or navRoles.contains('ADMINISTRADOR')
+                       or navRoles.contains('DIRECTOR'))}"
+                   th:href="@{/ampliacion/secretaria}">
+                    Secretaría
+                </a>
+
+                <!-- Portal estudiantil -->
+                <a class="siga-nav-enlace"
+                   th:if="${navRoles != null and
+                       navRoles.contains('ESTUDIANTE')}"
+                   th:href="@{/portal}">
+                    Mi portal
+                </a>
+
+                <!-- Cerrar sesión -->
+                <form th:action="@{/logout}" method="post">
+
+                    <button class="siga-nav-salir"
+                            type="submit">
+                        Salir
+                    </button>
+
+                </form>
+
+            </nav>
+
+        </div>
+
+    </header>
+
+</th:block>
+
+<!-- ==========================================
+     MENSAJES DEL SISTEMA
+     ========================================== -->
+
+<div th:fragment="alerts" class="mb-3">
+
+    <div th:if="${ok}"
+         class="alert alert-success"
+         th:text="${ok}">
+    </div>
+
+    <div th:if="${error}"
+         class="alert alert-danger"
+         th:text="${error}">
+    </div>
+
+</div>
+
+</body>
+</html>

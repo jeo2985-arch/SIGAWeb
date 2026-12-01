@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colegiaturas y pagos | SIGAWeb</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link th:href="@{/css/main.css}" rel="stylesheet">
+  <style>
+    :root{--azul:#12243d;--verde:#117f86;--gris:#64748b}
+    body{background:#f3f6fa}
+    .tx-card{border:1px solid #dce5ed;background:#fff;border-radius:16px;box-shadow:0 3px 18px rgba(18,36,61,.04)}
+    .tx-label{font-weight:650;font-size:.92rem;color:#283b53;margin-bottom:6px;display:block}
+    .tx-sub{color:var(--gris);font-size:.89rem}
+    .tx-big{font-weight:800;color:var(--azul);font-size:clamp(1.3rem,2vw,1.9rem)}
+    .tx-btn{background:var(--verde);border-color:var(--verde);color:#fff}
+    .tx-btn:hover{background:#0b6268;border-color:#0b6268;color:#fff}
+    .tx-section{border-left:4px solid var(--verde);padding-left:12px}
+    .table thead th{white-space:nowrap;background:#f4f7fb;color:#43546b;font-size:.85rem}
+    .table td{vertical-align:middle}
+    .tx-detail{background:#f5f9fb;border:1px solid #dbe8ed;border-radius:12px}
+    .tx-pills{display:flex;flex-wrap:wrap;gap:8px}
+    .tx-pill{background:#eef6f7;border-radius:8px;padding:7px 10px;font-size:.9rem}
+    .tx-action{white-space:nowrap}
+    /* Texto legible sobre encabezado oscuro, incluso con CSS global */
+    .tx-page-head{background:#12243d!important;border-radius:12px;padding:18px 22px;color:#fff!important}
+    .tx-page-head h1{color:#fff!important;opacity:1!important;text-shadow:none!important}
+    .tx-page-head .tx-page-lead{color:#e2edf5!important;opacity:1!important}
+    .tx-page-head .btn{color:#fff!important;border-color:#c6d4e3!important;background:transparent!important}
+    .tx-page-head .btn:hover{background:#254768!important}
+
+    @media print {.no-print{display:none!important}.tx-card{box-shadow:none!important}body{background:#fff!important}}
+  </style>
+</head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main class="container-fluid shell px-3 pb-5">
+  <header class="tx-page-head d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div><h1 class="h3 fw-bold mb-1">Tesorería · Colegiaturas y pagos</h1>
+      <p class="tx-page-lead mb-0">Registrar abonos, consultar saldos y emitir comprobantes.</p></div>
+    <a th:href="@{/tesoreria/resumen}" class="btn btn-outline-secondary no-print">Volver al panel</a>
+  </header>
+  <div th:replace="~{layout :: alerts}"></div>
+  <nav class="d-flex flex-wrap gap-2 mb-3 no-print" aria-label="Secciones de Tesorería">
+    <a class="btn btn-outline-primary" th:href="@{/tesoreria/resumen}">Panel Tesorería</a>
+    <a class="btn btn-outline-primary" th:href="@{/pagos}">Registrar pago</a>
+    <a class="btn btn-outline-primary" th:href="@{/pagos/estado}">Estado de cuenta</a>
+    <a class="btn btn-outline-primary" th:href="@{/pagos/historial}">Historial</a>
+    <a class="btn tx-btn" th:href="@{/pagos/resumen}">Resumen imprimible</a>
+  </nav>
+
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-6"><div class="tx-card p-3 h-100"><div class="tx-sub">Saldo pendiente en cuentas</div>
+      <div class="tx-big" th:text="|L ${#numbers.formatDecimal(totalPendiente, 1, 'COMMA', 2, 'POINT')}|">L 0.00</div></div></div>
+    <div class="col-md-6"><div class="tx-card p-3 h-100"><div class="tx-sub">Cuentas pendientes</div>
+      <div class="tx-big" th:text="${cuentasPendientes}">0</div></div></div>
+  </div>
+
+  <section id="registrarPago" class="tx-card p-3 p-lg-4 mb-4">
+    <h2 class="h5 fw-bold tx-section mb-3">Registrar pago o abono</h2>
+    <!-- Filtro GET: además del filtrado en vivo, funciona aunque JavaScript esté deshabilitado. -->
+    <form th:action="@{/pagos}" method="get" id="formBusqueda" class="row g-2 mb-3">
+      <div class="col-lg-9">
+        <label for="buscarEstudiante" class="tx-label">Buscar estudiante o cuenta</label>
+        <input id="buscarEstudiante" name="buscar" th:value="${busqueda}"
+               class="form-control" type="search" autocomplete="off"
+               placeholder="Escribe nombre, código (EST26-010), identidad o ID de cuenta">
+      </div>
+      <div class="col-lg-3 d-flex align-items-end">
+        <button type="submit" class="btn tx-btn w-100">Buscar / actualizar cuentas</button>
+      </div>
+      <div class="col-12">
+        <div class="form-text" id="coincidencias">Escribe un estudiante: el selector mostrará solo sus cuentas pendientes. También puedes presionar Buscar.</div>
+      </div>
+    </form>
+    <!-- El selector envía la cuenta al servidor; NO pertenece al POST de cobro. -->
+    <form th:action="@{/pagos}" method="get" id="formSeleccionCuenta" class="row g-2 mb-3">
+      <input type="hidden" name="buscar" th:value="${busqueda}">
+      <input type="hidden" name="filtroEstado" th:value="${filtroEstado}">
+      <input type="hidden" name="filtroHistorial" th:value="${filtroHistorial}">
+      <div class="col-lg-10">
+        <label for="cuentaId" class="tx-label">Deudas pendientes del estudiante</label>
+        <select id="cuentaId" name="cuentaId" class="form-select" required
+                onchange="document.getElementById('guardarPago').disabled = true; this.form.requestSubmit();">
+          <option value="">Seleccione una cuenta pendiente</option>
+          <option th:each="c : ${cuentasAbiertas}"
+                  th:value="${c.CuentaId}"
+                  th:selected="${cuentaInicial != null and c.CuentaId == cuentaInicial.CuentaId}"
+                  th:attr="data-estudiante=${c.Estudiante},data-codigo=${c.CodigoEstudiante},data-identidad=${c.Identidad},data-concepto=${c.Concepto},data-periodo=${c.PeriodoMes},data-saldo=${c.SaldoPendiente},data-monto=${c.Monto},data-vencimiento=${c.FechaVencimiento}"
+                  th:text="|${c.Estudiante} · ${c.CodigoEstudiante} · ${c.Concepto} · ${c.PeriodoMes} · L ${c.SaldoPendiente}|">
+          </option>
+        </select>
+      </div>
+      <div class="col-lg-2 d-flex align-items-end">
+        <button type="submit" class="btn tx-btn w-100">Cargar deuda</button>
+      </div>
+    </form>
+
+    <!-- El POST solo contiene el ID que el servidor ya verificó y su saldo. -->
+    <form th:action="@{/pagos/registrar}" method="post" id="formPago" class="row g-3">
+      <input type="hidden" name="cuentaId"
+             th:value="${cuentaInicial != null ? cuentaInicial.CuentaId : ''}">
+      <div class="col-12">
+        <div id="detalleCuenta" class="tx-detail p-3" aria-live="polite">
+          <div th:if="${cuentaInicial == null}" class="mb-0 tx-sub">Selecciona una cuenta para consultar el estudiante, concepto, vencimiento y saldo.</div>
+          <div th:if="${cuentaInicial != null}">
+            <h3 class="h6 fw-bold" th:text="|${cuentaInicial.Estudiante} · ${cuentaInicial.CodigoEstudiante}|">Estudiante</h3>
+            <div class="tx-pills">
+              <span class="tx-pill" th:text="|Cuenta: ${cuentaInicial.CuentaId}|">Cuenta</span>
+              <span class="tx-pill" th:text="|Concepto: ${cuentaInicial.Concepto}|">Concepto</span>
+              <span class="tx-pill" th:text="|Período: ${cuentaInicial.PeriodoMes}|">Período</span>
+              <span class="tx-pill" th:text="|Vencimiento: ${cuentaInicial.FechaVencimiento}|">Vencimiento</span>
+              <span class="tx-pill fw-bold" th:text="|Saldo: L ${#numbers.formatDecimal(cuentaInicial.SaldoPendiente,1,'COMMA',2,'POINT')}|">Saldo</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label for="monto" class="tx-label">Monto del abono (L)</label>
+        <input id="monto" name="monto" class="form-control" type="number" inputmode="decimal"
+               min="0.01" step="0.01" placeholder="0.00" required
+               th:value="${cuentaInicial != null ? cuentaInicial.SaldoPendiente : null}"
+               th:attr="max=${cuentaInicial != null ? cuentaInicial.SaldoPendiente : null}">
+        <div class="form-text">Puede registrar un abono parcial o liquidar el saldo.</div>
+      </div>
+      <div class="col-md-4">
+        <label for="metodo" class="tx-label">Forma de pago</label>
+        <select id="metodo" name="metodo" class="form-select" required>
+          <option value="EFECTIVO">EFECTIVO</option>
+          <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+          <option value="TARJETA">TARJETA</option>
+          <option value="DEPOSITO">DEPOSITO</option>
+          <option value="OTRO">OTRO</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label for="referencia" class="tx-label">Referencia de pago</label>
+        <input id="referencia" name="referencia" class="form-control" maxlength="100"
+               placeholder="N.º de transacción (si aplica)">
+      </div>
+      <div class="col-12">
+        <label for="observaciones" class="tx-label">Observaciones</label>
+        <textarea id="observaciones" name="observaciones" class="form-control" rows="2" maxlength="250"
+                  placeholder="Comentario opcional del cobro"></textarea>
+      </div>
+      <div class="col-12 d-flex justify-content-end align-items-center gap-2 no-print">
+        <button id="guardarPago" class="btn tx-btn px-4" type="submit"
+                th:disabled="${cuentaInicial == null}">Confirmar y generar recibo</button>
+      </div>
+    </form>
+  </section>
+
+</main>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict';
+  const pago = document.getElementById('formPago');
+  const monto = document.getElementById('monto');
+  if (pago && monto) {
+    pago.addEventListener('submit', function (ev) {
+      const limite = Number(monto.max);
+      const importe = Number(monto.value);
+      if (!Number.isFinite(importe) || importe <= 0 ||
+          !Number.isFinite(limite) || importe > limite) {
+        ev.preventDefault();
+        alert('El abono debe ser mayor que cero y no superar el saldo pendiente.');
+        return;
+      }
+      if (!window.confirm('¿Confirmar el pago de L ' + importe.toFixed(2) + '?')) {
+        ev.preventDefault();
+        return;
+      }
+      const boton = document.getElementById('guardarPago');
+      if (boton) boton.disabled = true;
+    });
+  }
+  const metodo = document.getElementById('metodo');
+  const referencia = document.getElementById('referencia');
+  if (metodo && referencia) {
+    const validarReferencia = () => {
+      referencia.required = ['TRANSFERENCIA','DEPOSITO'].includes(metodo.value);
+    };
+    metodo.addEventListener('change', validarReferencia);
+    validarReferencia();
+  }
+  // Se mantienen los filtros que ya funcionan.
+  const filtrosTablas = Array.of(
+    ['filtroCuentas', 'tablaCuentas'],
+    ['filtroHistorial', 'tablaPagos']
+  );
+  filtrosTablas.forEach(([campoId, tablaId]) => {
+      const campo = document.getElementById(campoId);
+      const tabla = document.getElementById(tablaId);
+      if (!campo || !tabla) return;
+      const filas = Array.from(tabla.querySelectorAll('tbody tr'));
+      campo.addEventListener('input', () => {
+        const q = campo.value.toLocaleLowerCase().trim();
+        filas.forEach(fila => {
+          fila.style.display = fila.textContent.toLocaleLowerCase().includes(q)
+            ? '' : 'none';
+        });
+      });
+    });
+});
+</script>
+</body>
+</html>

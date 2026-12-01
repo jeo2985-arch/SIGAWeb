@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asignación docente - SIGAWeb</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/main.css" rel="stylesheet">
+</head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main class="container shell px-3 mb-5">
+  <h1 class="h3" th:text="${registro.isEmpty()} ? 'Nueva asignación docente' : 'Editar asignación docente'">Nueva asignación docente</h1>
+  <p class="text-secondary">Busca al docente por su número de identidad y selecciona el año, curso, sección y asignatura.</p>
+  <div th:replace="~{layout :: alerts}"></div>
+  <form class="card p-4" th:action="@{/asignaciones/guardar}" method="post" id="asignacionForm">
+    <input th:if="${!registro.isEmpty()}" type="hidden" name="id" th:value="${registro.get('AsignacionId')}">
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label" for="identidad">Número de identidad del docente</label>
+        <div class="input-group">
+          <input type="text" inputmode="numeric" maxlength="15" autocomplete="off" class="form-control" id="identidad" name="identidad" required
+                 placeholder="13 dígitos, por ejemplo 0501197704551" th:value="${registro.get('Identidad')}">
+          <button type="button" id="buscarDocente" class="btn btn-outline-primary">Buscar docente</button>
+        </div>
+        <div id="docenteMensaje" class="small mt-2" role="status" aria-live="polite"></div>
+      </div>
+      <div class="col-md-7">
+        <label class="form-label" for="anioId">Año académico</label>
+        <select class="form-select" id="anioId" name="anioId" required>
+          <option value="">Selecciona un año académico</option>
+          <option th:each="a : ${anios}" th:value="${a.AnioAcademicoId}" th:text="${a.Nombre}"
+                  th:selected="${anioInicial == a.AnioAcademicoId.toString()}"></option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="cursoId">Curso</label>
+        <select class="form-select" id="cursoId" name="cursoId" required th:attr="data-selected=${cursoInicial}">
+          <option value="">Primero selecciona un año</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="seccionId">Sección y jornada</label>
+        <select class="form-select" id="seccionId" name="seccionId" required th:attr="data-selected=${registro.get('SeccionId')}">
+          <option value="">Primero selecciona un curso</option>
+        </select>
+      </div>
+      <div class="col-md-12">
+        <label class="form-label" for="asignaturaId">Asignatura</label>
+        <select class="form-select" id="asignaturaId" name="asignaturaId" required>
+          <option value="">Selecciona una asignatura</option>
+          <option th:each="a : ${asignaturas}" th:value="${a.AsignaturaId}"
+                  th:text="${a.Codigo + ' — ' + a.Nombre}"
+                  th:selected="${!registro.isEmpty() and registro.get('AsignaturaId') == a.AsignaturaId}"></option>
+        </select>
+      </div>
+    </div>
+    <p class="text-danger mt-3 d-none" id="cargaError" role="alert"></p>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" id="guardar" class="btn btn-primary" disabled>Guardar asignación</button>
+      <a class="btn btn-outline-secondary" th:href="@{/modulo/AsignacionesDocentes}">Cancelar</a>
+    </div>
+  </form>
+</main>
+<script>
+(() => {
+  const docente = document.getElementById('identidad');
+  const buscar = document.getElementById('buscarDocente');
+  const mensaje = document.getElementById('docenteMensaje');
+  const guardar = document.getElementById('guardar');
+  const anio = document.getElementById('anioId');
+  const curso = document.getElementById('cursoId');
+  const seccion = document.getElementById('seccionId');
+  const error = document.getElementById('cargaError');
+  const form = document.getElementById('asignacionForm');
+  const initialCourse = curso.dataset.selected || '';
+  const initialSection = seccion.dataset.selected || '';
+  let docenteVerificado = '';
+  const clear = (select, label) => select.replaceChildren(new Option(label, ''));
+  function showError(text) { error.textContent = text; error.classList.remove('d-none'); }
+  async function getJson(url) {
+    let response;
+    try {
+      response = await fetch(url, {
+        method: 'GET',
+        credentials: 'same-origin',
+        redirect: 'follow',
+        headers: { 'Accept': 'application/json' }
+      });
+    } catch (e) {
+      throw new Error('No se pudo conectar con SIGAWeb. Comprueba que Spring Boot está ejecutándose.');
+    }
+
+    const finalUrl = new URL(response.url, window.location.href);
+    if (response.redirected && finalUrl.pathname.includes('/login')) {
+      throw new Error('La sesión expiró. Vuelve a iniciar sesión y abre este formulario otra vez.');
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('No tienes una sesión válida o permisos para esta consulta (HTTP ' + response.status + ').');
+    }
+    if (!response.ok) {
+      throw new Error('La consulta ' + url + ' devolvió HTTP ' + response.status + '. Revisa la consola de NetBeans.');
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.toLowerCase().includes('application/json')) {
+      throw new Error('La ruta ' + url + ' devolvió una página HTML en lugar de JSON. Comprueba la sesión y el controlador de asignaciones.');
+    }
+    try {
+      return await response.json();
+    } catch (e) {
+      throw new Error('La respuesta de ' + url + ' no contiene JSON válido.');
+    }
+  }
+  async function verificarDocente() {
+    docenteVerificado = '';
+    guardar.disabled = true;
+    mensaje.className = 'small mt-2 text-secondary';
+    mensaje.textContent = 'Buscando docente...';
+    const id = docente.value.trim();
+    if (!/^\d{13}$/.test(id.replace(/[\s-]/g, ''))) {
+      mensaje.className = 'small mt-2 text-danger';
+      mensaje.textContent = 'Ingresa los 13 dígitos del número de identidad.';
+      return;
+    }
+    try {
+      const result = await getJson('/asignaciones/docente/identidad/' + encodeURIComponent(id.replace(/[\s-]/g, '')));
+      if (docente.value.trim() !== id) return;
+      if (result.encontrado) {
+        docenteVerificado = id;
+        mensaje.textContent = 'Docente encontrado: ' + result.nombre;
+        mensaje.className = 'small mt-2 text-success';
+        guardar.disabled = false;
+      } else {
+        mensaje.textContent = result.mensaje;
+        mensaje.className = 'small mt-2 text-danger';
+      }
+    } catch (e) {
+      mensaje.textContent = e.message;
+      mensaje.className = 'small mt-2 text-danger';
+    }
+  }
+  async function loadSections(selected = '') {
+    clear(seccion, 'Selecciona una sección');
+    if (!anio.value || !curso.value) return;
+    const expectedYear = anio.value, expectedCourse = curso.value;
+    const rows = await getJson('/asignaciones/secciones?anioId=' + encodeURIComponent(expectedYear) + '&cursoId=' + encodeURIComponent(expectedCourse));
+    if (anio.value !== expectedYear || curso.value !== expectedCourse) return;
+    for (const row of rows) seccion.add(new Option(row.Nombre + ' — ' + row.Jornada, row.SeccionId));
+    if (selected) seccion.value = selected;
+    if (!rows.length) showError('No hay secciones para el año y curso seleccionados.');
+  }
+  async function loadCourses(selectedCourse = '', selectedSection = '') {
+    error.classList.add('d-none');
+    clear(curso, 'Selecciona un curso');
+    clear(seccion, 'Primero selecciona un curso');
+    if (!anio.value) return;
+    const expectedYear = anio.value;
+    try {
+      const rows = await getJson('/asignaciones/cursos?anioId=' + encodeURIComponent(expectedYear));
+      if (anio.value !== expectedYear) return;
+      for (const row of rows) curso.add(new Option(row.Nombre, row.CursoId));
+      if (selectedCourse) curso.value = selectedCourse;
+      if (curso.value) await loadSections(selectedSection);
+      else if (!rows.length) showError('Este año aún no tiene cursos con secciones registradas.');
+    } catch (e) { showError(e.message); }
+  }
+  docente.addEventListener('input', () => { docenteVerificado = ''; guardar.disabled = true; mensaje.textContent = 'Pulsa Buscar docente para verificar la identidad.'; mensaje.className = 'small mt-2 text-secondary'; });
+  buscar.addEventListener('click', verificarDocente);
+  docente.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); verificarDocente(); } });
+  anio.addEventListener('change', () => loadCourses());
+  curso.addEventListener('change', () => { error.classList.add('d-none'); loadSections().catch(e => showError(e.message)); });
+  form.addEventListener('submit', e => {
+    if (docente.value.trim() !== docenteVerificado) {
+      e.preventDefault();
+      mensaje.textContent = 'Primero verifica el número de identidad con el botón Buscar docente.';
+      mensaje.className = 'small mt-2 text-danger';
+    }
+  });
+  if (anio.value) loadCourses(initialCourse, initialSection);
+  if (docente.value) verificarDocente();
+})();
+</script>
+</body>
+</html>

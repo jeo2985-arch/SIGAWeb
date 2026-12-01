@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+        <action>
+            <actionName>run</actionName>
+            <packagings>
+                <packaging>jar</packaging>
+            </packagings>
+            <goals>
+                <goal>spring-boot:run</goal>
+            </goals>
+            <properties>
+                <spring-boot.run.jvmArguments>-DDB_URL=jdbc:sqlserver://sql-proyecto-java-2985.database.windows.net:1433;databaseName=SIGA_DB;encrypt=true;trustServerCertificate=false;loginTimeout=30</spring-boot.run.jvmArguments>
+                
+                
+                
+                
+                
+            </properties>
+        </action>
+    </actions>

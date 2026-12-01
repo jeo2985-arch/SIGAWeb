@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi portal estudiantil - SIGAWeb</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="/css/main.css" rel="stylesheet"></head>
+<body><div th:replace="~{layout :: header}"></div>
+<main class="container-fluid shell px-3 pb-5">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div><h1 class="h3 mb-1">Mi portal estudiantil</h1><p class="text-secondary mb-0">Ficha, boleta, matrícula, pagos, asistencias y avisos</p></div>
+    <a class="btn btn-primary" th:href="@{/portal/boleta}">Ver mi boleta</a>
+  </div>
+  <div class="alert alert-warning" th:if="${ficha == null}">Tu cuenta está activa, pero no está vinculada a un expediente estudiantil. Solicita a Secretaría que revise el código y correo del alumno. No se modificaron tus datos.</div>
+  <section class="card p-4 mb-3" th:if="${ficha != null}">
+    <h2 class="h5">Mi ficha estudiantil</h2>
+    <h3 class="h4" th:text="${ficha.Nombres + ' ' + ficha.Apellidos}"></h3>
+    <div class="row g-3 mt-1"><div class="col-md-4"><div class="text-secondary small">Código</div><span th:text="${ficha.CodigoEstudiante}"></span></div>
+    <div class="col-md-4"><div class="text-secondary small">Identidad</div><span th:text="${ficha.Identidad}"></span></div>
+    <div class="col-md-4"><div class="text-secondary small">Responsable</div><span th:text="${ficha.NombreResponsable}"></span></div></div>
+  </section>
+  <div class="row row-cols-1 row-cols-md-4 g-3 mb-4">
+    <div class="col"><a class="card p-3 text-decoration-none h-100" th:href="@{/portal/boleta}"><strong>Mi boleta</strong><span class="text-secondary small">Notas por parcial</span></a></div>
+    <div class="col"><a class="card p-3 text-decoration-none h-100" href="#pagos"><strong>Mis pagos</strong><span class="text-secondary small">Estado de cuenta</span></a></div>
+    <div class="col"><a class="card p-3 text-decoration-none h-100" href="#asistencia"><strong>Mi asistencia</strong><span class="text-secondary small">Registros por fecha</span></a></div>
+    <div class="col"><a class="card p-3 text-decoration-none h-100" href="#avisos"><strong>Avisos</strong><span class="text-secondary small">Notificaciones disponibles</span></a></div>
+  </div>
+  <section class="card p-3 mb-3"><h2 class="h5">Mis matrículas</h2>
+    <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Año</th><th>Curso</th><th>Sección</th><th>Estado</th></tr></thead>
+    <tbody><tr th:each="r:${matriculas}"><td th:text="${r.Anio}"></td><td th:text="${r.Curso}"></td><td th:text="${r.Seccion}"></td><td th:text="${r.Estado}"></td></tr></tbody></table></div>
+    <p class="text-secondary small" th:if="${#lists.isEmpty(matriculas)}">No hay matrículas asociadas a esta cuenta.</p>
+  </section>
+  <section class="card p-3 mb-3" id="pagos"><h2 class="h5">Estado de cuenta</h2>
+    <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Mes</th><th>Monto</th><th>Pagado</th><th>Saldo</th></tr></thead>
+    <tbody><tr th:each="r:${saldos}"><td th:text="${r.PeriodoMes}"></td><td th:text="${r.Monto}"></td><td th:text="${r.TotalPagado}"></td><td th:text="${r.SaldoPendiente}"></td></tr></tbody></table></div>
+    <p class="text-secondary small" th:if="${#lists.isEmpty(saldos)}">No hay estados de cuenta asociados a tus matrículas.</p>
+  </section>
+  <section class="card p-3 mb-3" id="asistencia"><h2 class="h5">Mi asistencia</h2>
+    <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Fecha</th><th>Asignatura</th><th>Estado</th><th>Observación</th></tr></thead>
+    <tbody><tr th:each="r:${asistencias}"><td th:text="${r.Fecha}"></td><td th:text="${r.Asignatura}"></td><td th:text="${r.Estado}"></td><td th:text="${r.Observacion}"></td></tr></tbody></table></div>
+    <p class="text-secondary small" th:if="${#lists.isEmpty(asistencias)}">Aún no hay registros de asistencia.</p>
+  </section>
+  <section class="card p-3 mb-3" id="avisos"><h2 class="h5">Mis avisos</h2>
+    <div class="alert alert-warning" th:each="a:${alertas}">Existe una alerta de saldo para revisión en Tesorería. Este aviso no bloquea automáticamente tus exámenes.</div>
+    <p class="text-secondary small" th:if="${#lists.isEmpty(alertas)}">No hay alertas financieras activas.</p>
+  </section>
+</main></body></html>

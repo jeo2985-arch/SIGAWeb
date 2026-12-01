@@ -1,0 +1,27 @@
+<!doctype html><html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title th:text="${titulo}+' - SIGAWeb'"></title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"><link rel="stylesheet" href="/css/main.css">
+</head><body><div th:replace="~{layout :: header}"></div><main class="container-fluid shell px-3 pb-5">
+<h1 th:text="${titulo}"></h1><p class="text-muted">Selecciona año, curso, sección y jornada. Luego imprime el reporte de un estudiante o de toda la sección.</p>
+<form method="get" class="card p-3 mb-4" id="formFiltros"><div class="row g-3">
+<div class="col-md-3"><label for="anio" class="form-label">Año académico</label><select class="form-select" id="anio" name="anioId" required><option value="">Selecciona...</option><option th:each="x:${anios}" th:value="${x.AnioAcademicoId}" th:text="${x.Nombre}" th:selected="${anioId==x.AnioAcademicoId}"></option></select></div>
+<div class="col-md-3"><label for="curso" class="form-label">Curso</label><select class="form-select" id="curso" name="cursoId" required><option value="">Selecciona...</option><option th:each="x:${cursos}" th:value="${x.CursoId}" th:text="${x.Nombre}" th:selected="${cursoId==x.CursoId}"></option></select></div>
+<div class="col-md-3"><label for="seccion" class="form-label">Sección</label><select class="form-select" id="seccion" required><option value="">Selecciona...</option></select><input id="seccionId" name="seccionId" type="hidden"></div>
+<div class="col-md-3"><label for="jornada" class="form-label">Jornada</label><select class="form-select" id="jornada" name="jornada" required><option value="">Selecciona...</option></select></div>
+</div><div class="mt-3 d-flex gap-2"><button type="submit" class="btn btn-primary">Buscar estudiantes</button><a class="btn btn-outline-secondary" th:href="@{/reportes/cuadricula/{tipo}(tipo=${tipo})}">Limpiar</a></div></form>
+<div class="card p-3" th:if="${consultado}"><div class="d-flex flex-wrap gap-2 justify-content-between align-items-center"><h2 class="h5 mb-0">Estudiantes encontrados: <span th:text="${total}"></span></h2>
+<a class="btn btn-primary" target="_blank" th:href="@{/reportes/cuadricula/{tipo}/imprimir-todos(tipo=${tipo},anioId=${anioId},cursoId=${cursoId},seccionId=${seccionId},jornada=${jornada})}">Generar / imprimir todos los resultados</a></div>
+<div class="table-responsive mt-3"><table class="table table-bordered table-striped align-middle"><thead><tr><th>N.º</th><th>Código</th><th>Estudiante</th><th>Identidad</th><th>Estado</th><th>Imprimir</th></tr></thead><tbody><tr th:each="a,i:${alumnos}"><td th:text="${i.count}"></td><td th:text="${a.Codigo}"></td><td th:text="${a.Estudiante}"></td><td th:text="${a.Identidad?:'—'}"></td><td th:text="${a.Estado}"></td><td><a class="btn btn-sm btn-outline-primary" target="_blank" th:href="@{/reportes/cuadricula/{tipo}/imprimir/{id}(tipo=${tipo},id=${a.MatriculaId})}">Imprimir</a></td></tr><tr th:if="${#lists.isEmpty(alumnos)}"><td colspan="6" class="text-center">No se encontraron matrículas en la selección.</td></tr></tbody></table></div></div>
+</main>
+<script th:inline="javascript">
+const datos=/*[[${secciones}]]*/[];const guardado=/*[[${seccionId}]]*/null;const jornadaGuardada=/*[[${jornada}]]*/null;
+const anio=document.getElementById('anio'),curso=document.getElementById('curso'),seccion=document.getElementById('seccion'),jornada=document.getElementById('jornada'),seccionId=document.getElementById('seccionId');
+function lista(){return datos.filter(x=>String(x.AnioAcademicoId)===anio.value&&String(x.CursoId)===curso.value)}
+function ponerSecciones(v=''){seccion.replaceChildren(new Option('Selecciona...',''));[...new Set(lista().map(x=>String(x.Nombre)))].forEach(x=>seccion.add(new Option(x,x)));seccion.value=v;ponerJornadas()}
+function ponerJornadas(v=''){jornada.replaceChildren(new Option('Selecciona...',''));[...new Set(lista().filter(x=>String(x.Nombre)===seccion.value).map(x=>String(x.Jornada)))].forEach(x=>jornada.add(new Option(x,x)));jornada.value=v;fijar()}
+function fijar(){const x=lista().find(x=>String(x.Nombre)===seccion.value&&String(x.Jornada)===jornada.value);seccionId.value=x?String(x.SeccionId):''}
+anio.addEventListener('change',()=>ponerSecciones());curso.addEventListener('change',()=>ponerSecciones());seccion.addEventListener('change',()=>ponerJornadas());jornada.addEventListener('change',fijar);
+document.getElementById('formFiltros').addEventListener('submit',e=>{fijar();if(!seccionId.value){e.preventDefault();alert('Selecciona una sección y jornada válidas.')}});
+const anterior=datos.find(x=>String(x.SeccionId)===String(guardado));ponerSecciones(anterior?String(anterior.Nombre):'');if(anterior)ponerJornadas(String(jornadaGuardada||anterior.Jornada));
+</script></body></html>

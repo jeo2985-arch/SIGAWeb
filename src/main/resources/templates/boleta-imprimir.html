@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boleta de calificaciones - SIGAWeb</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#f3f6fa;color:#162f4b}.boleta{max-width:1040px;margin:24px auto;background:white;padding:32px;border:1px solid #dde4ee;border-radius:12px}.firma{border-top:1px solid #445;margin-top:65px;text-align:center;padding-top:6px}.muted{color:#64748b}
+@media print{@page{size:letter landscape;margin:12mm}body{background:white}.boleta{margin:0;padding:0;border:none;max-width:none}.no-print{display:none!important}thead{display:table-header-group}tr{break-inside:avoid}}
+</style></head>
+<body>
+<main class="boleta">
+<div class="d-flex justify-content-between align-items-center no-print mb-3"><a class="btn btn-outline-secondary" th:href="@{/reportes/boletas(anioId=${ficha.AnioAcademicoId},cursoId=${ficha.CursoId},seccionId=${ficha.SeccionId},jornada=${ficha.Jornada})}">Volver a estudiantes</a><button class="btn btn-primary" type="button" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+<div class="text-center"><h2 class="h5 text-uppercase">Boleta de calificaciones</h2><p class="muted mb-4">SIGAWeb · Año académico <span th:text="${ficha.Anio}"></span></p></div>
+<div class="row gy-2 mb-4">
+<div class="col-8"><strong>Estudiante:</strong> <span th:text="${ficha.Estudiante}"></span></div><div class="col-4"><strong>Código:</strong> <span th:text="${ficha.Codigo}"></span></div>
+<div class="col-8"><strong>Curso:</strong> <span th:text="${ficha.Curso}"></span></div><div class="col-4"><strong>Sección:</strong> <span th:text="${ficha.Seccion}"></span></div>
+<div class="col-8"><strong>Jornada:</strong> <span th:text="${ficha.Jornada}"></span></div><div class="col-4"><strong>Identidad:</strong> <span th:text="${ficha.Identidad ?: 'No registrada'}"></span></div>
+</div>
+<table class="table table-bordered table-striped"><thead class="table-light"><tr><th>Código</th><th>Asignatura</th><th class="text-center">I</th><th class="text-center">II</th><th class="text-center">III</th><th class="text-center">IV</th><th class="text-center">Promedio*</th><th>Resultado</th></tr></thead><tbody>
+<tr th:each="n:${notas}"><td th:text="${n.CodigoAsignatura}"></td><td th:text="${n.Asignatura}"></td><td class="text-center" th:text="${n.P1 ?: '—'}"></td><td class="text-center" th:text="${n.P2 ?: '—'}"></td><td class="text-center" th:text="${n.P3 ?: '—'}"></td><td class="text-center" th:text="${n.P4 ?: '—'}"></td><td class="text-center" th:text="${n.Promedio ?: '—'}"></td><td th:text="${n.Promedio == null ? 'Sin notas' : (n.ParcialesRegistrados < 4 ? 'En proceso' : (n.Promedio >= 70 ? 'Aprobado' : 'Reprobado'))}"></td></tr>
+<tr th:if="${#lists.isEmpty(notas)}"><td colspan="8" class="text-center text-muted">No hay asignaturas docentes configuradas para esta sección.</td></tr>
+</tbody></table>
+<p><strong>Promedio de notas disponibles:</strong> <span th:text="${promedioGeneral ?: 'Sin calificaciones'}"></span></p>
+<p class="small muted">* El promedio mostrado utiliza únicamente los parciales con nota registrada. No constituye nota final oficial si faltan evaluaciones. Los parciales I–IV corresponden a los primeros cuatro; si la institución utiliza más, debe adaptar el formato.</p>
+<div class="row mt-4"><div class="col-6 px-5"><div class="firma">Firma de Secretaría</div></div><div class="col-6 px-5"><div class="firma">Firma de Dirección</div></div></div>
+</main></body></html>

@@ -1,0 +1,13 @@
+{
+  "java_sources": 30,
+  "templates": 35,
+  "files": 81,
+  "integrations": [
+    "SIGAWeb_Revision_Integral_Formularios.zip",
+    "SIGAWeb_Correccion_Busqueda_Identidad.zip",
+    "SIGAWeb_Cuadricula_Calificaciones.zip",
+    "SIGAWeb_Parche_Docencia_Portal_Reportes.zip",
+    "SIGAWeb_Parche_Olvido_Contrasena_Ojo.zip",
+    "SIGAWeb_Ampliacion_Modular_Solo_Nuevos.zip"
+  ]
+}

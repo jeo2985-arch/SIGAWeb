@@ -1,0 +1,11 @@
+<!doctype html><html lang="es" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><title th:text="${titulo}"></title><style>
+@page{size:letter landscape;margin:10mm}body{font-family:Arial,sans-serif;color:#16263a;padding:15px}h1{text-align:center;font-size:21px}h2{font-size:15px}p{font-size:13px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:7px;border:1px solid #aab}th{background:#e6edf4}.alumno{margin:15px 0;padding:15px;border:1px solid #ccd;break-inside:avoid}.acciones{text-align:right}button{padding:8px 12px} @media print{.acciones{display:none}.alumno{break-inside:avoid}body{padding:0}}</style></head><body>
+<div class="acciones"><button onclick="window.print()">Imprimir / Guardar PDF</button></div><h1 th:text="${titulo}"></h1><p style="text-align:center"><strong th:text="${clase.Anio}"></strong> · <span th:text="${clase.Curso}"></span> · Sección <span th:text="${clase.Seccion}"></span> · Jornada <span th:text="${clase.Jornada}"></span></p>
+<p>Total de estudiantes: <strong th:text="${#lists.size(alumnos)}"></strong></p>
+<table th:if="${tipo=='matriculados'}"><thead><tr><th>N.º</th><th>Código</th><th>Nombre</th><th>Identidad</th><th>Estado</th></tr></thead><tbody><tr th:each="a,i:${alumnos}"><td th:text="${i.count}"></td><td th:text="${a.Codigo}"></td><td th:text="${a.Estudiante}"></td><td th:text="${a.Identidad?:'—'}"></td><td th:text="${a.Estado}"></td></tr></tbody></table>
+<div th:if="${tipo!='matriculados'}" class="alumno" th:each="a:${alumnos}">
+<h2><span th:text="${a.Estudiante}"></span> · <span th:text="${a.Codigo}"></span></h2>
+<table><thead><tr><th>Asignatura</th><th th:text="${tipo=='calificaciones'?'Parcial':(tipo=='asistencia'?'Fecha':'Actividad')}"></th><th th:text="${tipo=='calificaciones'?'Nota':(tipo=='asistencia'?'Estado y observación':'Puntuación')}"></th></tr></thead><tbody>
+<tr th:each="r:${detalle[a.MatriculaId.toString()]}"><td th:text="${r.Concepto}"></td><td th:text="${r.Detalle}"></td><td th:text="${r.Valor}"></td></tr>
+<tr th:if="${detalle[a.MatriculaId.toString()]==null}"><td colspan="3">No hay registros para este estudiante.</td></tr></tbody></table></div>
+</body></html>

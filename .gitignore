@@ -1,0 +1,8 @@
+/target/
+/.idea/
+/.settings/
+*.log
+.env
+.env.*
+!.env.example
+nbproject/private/

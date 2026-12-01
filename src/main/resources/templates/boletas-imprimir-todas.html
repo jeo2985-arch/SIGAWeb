@@ -1,0 +1,20 @@
+<!doctype html><html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><title>Boletas por sección · SIGAWeb</title>
+<style>
+@page{size:letter landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172b47;margin:0;background:#e9eff6}
+.boleta{background:white;margin:14px auto;padding:22px;max-width:1000px;min-height:650px;page-break-after:always;break-after:page}
+.boleta:last-child{page-break-after:auto;break-after:auto}h2{text-align:center;margin:4px}small{color:#556}table{border-collapse:collapse;width:100%;font-size:12px;margin-top:16px}th,td{border:1px solid #a9b3c5;padding:7px}th{background:#eaf0f4}.firmas{display:flex;gap:80px;justify-content:space-around;margin-top:55px}.firmas span{border-top:1px solid #222;padding-top:8px;min-width:200px;text-align:center}.toolbar{padding:12px;text-align:center}button{padding:10px 18px;cursor:pointer}p{margin:7px 0}
+@media print{body{background:white}.boleta{margin:0;max-width:none;min-height:0;padding:0}.toolbar{display:none}}
+</style></head><body>
+<div class="toolbar"><button type="button" onclick="window.print()">Imprimir / Guardar PDF todas las boletas</button></div>
+<p th:if="${#lists.isEmpty(boletas)}">No hay estudiantes con matrícula en los filtros seleccionados.</p>
+<article class="boleta" th:each="b:${boletas}">
+<h2>BOLETA DE CALIFICACIONES</h2><p style="text-align:center">SIGAWeb · Año académico <span th:text="${b.ficha.Anio}"></span></p><hr>
+<p><strong>Estudiante:</strong> <span th:text="${b.ficha.Estudiante}"></span> &nbsp; <strong>Código:</strong> <span th:text="${b.ficha.Codigo}"></span></p>
+<p><strong>Curso:</strong> <span th:text="${b.ficha.Curso}"></span> &nbsp; <strong>Sección:</strong> <span th:text="${b.ficha.Seccion}"></span> &nbsp; <strong>Jornada:</strong> <span th:text="${b.ficha.Jornada}"></span></p>
+<table><thead><tr><th>Código</th><th>Asignatura</th><th>I</th><th>II</th><th>III</th><th>IV</th><th>Promedio*</th><th>Resultado</th></tr></thead><tbody>
+<tr th:each="n:${b.notas}"><td th:text="${n.CodigoAsignatura}"></td><td th:text="${n.Asignatura}"></td><td th:text="${n.P1 ?: '—'}"></td><td th:text="${n.P2 ?: '—'}"></td><td th:text="${n.P3 ?: '—'}"></td><td th:text="${n.P4 ?: '—'}"></td><td th:text="${n.Promedio ?: '—'}"></td><td th:text="${n.Promedio == null ? 'Sin notas' : (n.ParcialesRegistrados < 4 ? 'En proceso' : (n.Promedio >= 70 ? 'Aprobado' : 'Reprobado'))}"></td></tr>
+<tr th:if="${#lists.isEmpty(b.notas)}"><td colspan="8">Sin asignaturas asignadas.</td></tr></tbody></table>
+<p><small>* Promedio parcial disponible, no definitivo si faltan evaluaciones.</small></p>
+<div class="firmas"><span>Secretaría</span><span>Dirección</span></div>
+</article></body></html>

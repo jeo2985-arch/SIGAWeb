@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de Docencia - SIGAWeb</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="/css/main.css" rel="stylesheet">
+<style>
+.doc-head {display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.doc-panel {background:#fff;border:1px solid #dfe7ef;border-radius:16px;padding:22px;box-shadow:0 6px 24px rgba(18,39,65,.035);margin-bottom:20px}
+.doc-card {background:#fff;border:1px solid #dfe7ef;border-radius:16px;padding:20px;min-height:123px;box-shadow:0 6px 22px rgba(18,39,65,.045)}
+.doc-card .value {font-size:2rem;font-weight:750;color:#13283f;line-height:1.2}.doc-card .label {color:#64748b;margin-top:8px;font-size:.92rem}
+.doc-actions a {text-decoration:none}.doc-table th {font-weight:650;color:#243447;background:#f3f7fb;white-space:nowrap}.doc-table td {vertical-align:middle}.doc-link {display:inline-flex;align-items:center;gap:8px}
+.doc-muted{color:#64748b}.doc-pill{background:#d9f0f1;color:#0b6971;border-radius:8px;padding:5px 10px;font-weight:600;font-size:.85rem}
+@media print {.doc-noprint,nav{display:none!important} .doc-panel,.doc-card{box-shadow:none} }
+</style></head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main class="container-fluid shell px-3 pb-5">
+ <div class="doc-head mt-2">
+  <div><h1 class="h3 mb-1">Mi panel docente</h1><p class="doc-muted mb-0">Selecciona tus clases, registra notas y asistencia, y consulta el rendimiento académico.</p></div>
+  <span class="doc-pill">SIGAWeb · Docencia</span>
+ </div>
+ <div class="row g-3 mb-4">
+  <div class="col-12 col-md-4"><div class="doc-card"><div class="value" th:text="${totalClases}">3</div><div class="label">Clases asignadas / encontradas</div></div></div>
+  <div class="col-12 col-md-4"><div class="doc-card"><div class="value" th:text="${totalMatriculasPorClase}">30</div><div class="label">Matrículas sumadas por clase*</div></div></div>
+  <div class="col-12 col-md-4"><div class="doc-card"><div class="value text-danger" th:text="${totalReprobaciones}">7</div><div class="label">Notas reprobadas por asignación*</div></div></div>
+ </div>
+ <section class="doc-panel doc-noprint" aria-label="Filtros de clases">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3"><h2 class="h5 mb-0">Buscar mis clases</h2><a class="btn btn-sm btn-outline-secondary" href="/docencia/resumen">Limpiar filtros</a></div>
+  <form method="get" action="/docencia/resumen" class="row g-3">
+   <div class="col-12 col-md-3"><label class="form-label" for="anioId">Año académico</label><select class="form-select" id="anioId" name="anioId"><option value="">Todos</option><option th:each="x:${anios}" th:value="${x.AnioAcademicoId}" th:text="${x.Nombre}" th:selected="${anioId!=null and anioId==x.AnioAcademicoId}"></option></select></div>
+   <div class="col-12 col-md-4"><label class="form-label" for="cursoId">Curso</label><select class="form-select" id="cursoId" name="cursoId"><option value="">Todos</option><option th:each="x:${cursos}" th:value="${x.CursoId}" th:text="${x.Nombre}" th:selected="${cursoId!=null and cursoId==x.CursoId}"></option></select></div>
+   <div class="col-12 col-md-3"><label class="form-label" for="seccionId">Sección y jornada</label><select class="form-select" id="seccionId" name="seccionId"><option value="">Todas</option><option th:each="x:${secciones}" th:value="${x.SeccionId}" th:text="${x.Nombre+' — '+x.Jornada}" th:attr="data-curso=${x.CursoId},data-anio=${x.AnioAcademicoId}" th:selected="${seccionId!=null and seccionId==x.SeccionId}"></option></select></div>
+   <div class="col-12 col-md-2 align-self-end d-grid"><button class="btn btn-primary">Buscar</button></div>
+  </form>
+ </section>
+ <section class="doc-panel">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3"><div><h2 class="h5 mb-1">Mis clases y asignaciones</h2><p class="doc-muted small mb-0">Accede a las herramientas de cada asignatura desde su fila.</p></div><a href="/docencia" class="btn btn-outline-primary btn-sm doc-noprint">Ver listado de clases</a></div>
+  <div class="table-responsive"><table class="table table-hover doc-table align-middle"><thead><tr><th>Año</th><th>Curso</th><th>Sección</th><th>Asignatura</th><th>Matriculados</th><th>Reprobados</th><th>Acciones</th></tr></thead><tbody>
+    <tr th:each="r:${filas}"><td th:text="${r.Anio}"></td><td th:text="${r.Curso}"></td><td th:text="${r.Seccion}"></td><td th:text="${r.Asignatura}"></td><td th:text="${r.Matriculados}"></td><td><strong class="text-danger" th:text="${r.Reprobados}"></strong></td><td class="doc-actions"><div class="d-flex flex-wrap gap-1"><a class="btn btn-sm btn-primary" th:href="@{/notas/cuadricula/{id}(id=${r.AsignacionId})}">Notas</a><a class="btn btn-sm btn-outline-primary" th:href="@{/docencia/asistencia-cuadricula/{id}(id=${r.AsignacionId})}">Asistencia</a><a class="btn btn-sm btn-outline-secondary" th:href="@{/ampliacion/acumulativos}">Acumulativos</a></div></td></tr>
+    <tr th:if="${#lists.isEmpty(filas)}"><td colspan="7" class="text-center text-muted py-4">No se encontraron clases asignadas con estos filtros.</td></tr>
+  </tbody></table></div>
+  <p class="small doc-muted mb-0">*Los totales de matrícula y reprobación se suman por asignación docente; si un estudiante cursa varias materias puede aparecer más de una vez. Sin notas registradas, no se contabiliza como reprobado.</p>
+ </section>
+ <section class="mb-3"><h2 class="h5 mb-3">Herramientas de docencia</h2><div class="row g-3">
+  <div class="col-sm-6 col-lg-3"><a class="doc-card d-block text-decoration-none text-dark" href="/docencia"><div class="h5">Mis clases</div><div class="doc-muted small">Consultar asignaciones y seleccionar estudiantes</div></a></div>
+  <div class="col-sm-6 col-lg-3"><a class="doc-card d-block text-decoration-none text-dark" href="/ampliacion/acumulativos"><div class="h5">Acumulativos</div><div class="doc-muted small">Actividades y evaluaciones digitales</div></a></div>
+  <div class="col-sm-6 col-lg-3"><a class="doc-card d-block text-decoration-none text-dark" href="/ampliacion/reportes"><div class="h5">Reportes imprimibles</div><div class="doc-muted small">Asistencia y cuadros horizontales</div></a></div>
+  <div class="col-sm-6 col-lg-3"><a class="doc-card d-block text-decoration-none text-dark" th:href="@{/docencia/rendimiento}"><div class="h5">Rendimiento</div><div class="doc-muted small">Abrir informe, promedios y exportación</div></a></div>
+ </div></section>
+ <div id="reprobados" class="alert alert-light border small mb-0">Criterio actual: promedio registrado inferior a <strong>70 puntos</strong>. Los parciales sin calificación no cuentan como reprobados. Los indicadores deben interpretarse como seguimiento, no como resultado final oficial.</div>
+</main>
+<script>
+(function(){const y=document.getElementById('anioId'),c=document.getElementById('cursoId'),s=document.getElementById('seccionId');function filtrar(){for(const o of s.options){if(!o.value)continue;o.hidden=Boolean((y.value&&o.dataset.anio!==y.value)||(c.value&&o.dataset.curso!==c.value));}if(s.selectedOptions.length&&s.selectedOptions[0].hidden)s.value='';}y.addEventListener('change',filtrar);c.addEventListener('change',filtrar);filtrar();})();
+</script></body></html>
